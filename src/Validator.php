@@ -5,6 +5,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/*
+ * More than one copy of this file can be loaded in a request when plugins
+ * share the class instead of replacing its namespace. Only the first copy
+ * declares the class.
+ *
+ * The class has to stay inside this condition. Returning early from the file
+ * instead causes a fatal error when opcache has already cached another copy.
+ */
+if ( ! class_exists( __NAMESPACE__ . '\Validator', false ) ) {
+
 class Validator {
 	/**
 	 * Array of checks.
@@ -211,3 +221,5 @@ class Validator {
 		<?php
 	}
 }
+
+} // End of the class_exists() check.
