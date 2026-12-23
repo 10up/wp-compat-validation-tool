@@ -26,10 +26,10 @@ In your project's `composer.json`, add the following:
     ],
     "scripts": {
         "post-install-cmd": [
-            "./10up-lib/wp-compat-validation-tool/replace-namespace.sh <New_Name_Space> <Translation-Domain>"
+            "if [ -f ./10up-lib/wp-compat-validation-tool/replace-namespace.sh ]; then ./10up-lib/wp-compat-validation-tool/replace-namespace.sh <New_Name_Space> <Translation-Domain>; fi"
         ],
         "post-update-cmd": [
-            "./10up-lib/wp-compat-validation-tool/replace-namespace.sh <New_Name_Space> <Translation-Domain>"
+            "if [ -f ./10up-lib/wp-compat-validation-tool/replace-namespace.sh ]; then ./10up-lib/wp-compat-validation-tool/replace-namespace.sh <New_Name_Space> <Translation-Domain>; fi"
         ]
     },
     "extra": {
@@ -45,6 +45,12 @@ The `WP_Compat_Validation_Tools` namespace will be replaced by `<New_Name_Space>
 
 Replace `<Translation-Domain>` with a unique translation domain specific to your project.
 This is usually the slug for your theme or plugin. The `wp-compat-validation-tool` translation domain will be replaced by `<Translation-Domain>`.
+
+Once it has run, `replace-namespace.sh` removes itself and the other files your plugin does not need, leaving only `src/Validator.php` in `10up-lib/wp-compat-validation-tool/`. This keeps the script out of your plugin's release package.
+
+Composer runs `post-install-cmd` and `post-update-cmd` on every `composer install` and `composer update`, including when the library is already installed and the script is gone. The `if [ -f ... ]` check skips the call in that case. Without it, the second `composer install` fails with `replace-namespace.sh: not found`.
+
+To run the replacement again, for example after changing `<New_Name_Space>`, run `composer reinstall 10up/wp-compat-validation-tool`.
 
 ## Usage
 
