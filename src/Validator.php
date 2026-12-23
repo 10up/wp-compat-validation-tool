@@ -14,11 +14,16 @@ class Validator {
 	private $checklist = array();
 
 	/**
-	 * Array of error messages
+	 * Array of failed checks.
 	 *
-	 * @var string[]
+	 * Each item holds the name of the checklist item that failed and the version
+	 * it was compared against. The error messages are built from these when the
+	 * notice is rendered: the checks run while plugins are loading, which is too
+	 * early to load translations.
+	 *
+	 * @var array[]
 	 */
-	private $messages = array();
+	private $failed_checks = array();
 
 	/**
 	 * Constructor function.
@@ -143,29 +148,37 @@ class Validator {
 			switch ( $item_name ) {
 				case 'php_min_required_version':
 					if ( ! empty( $item_details['value'] ) && version_compare( phpversion(), $item_details['value'], '<' ) ) {
-						// translators: %s: PHP version
-						$this->messages[] = sprintf( __( 'The minimum PHP version required is %s', 'wp-compat-validation-tool' ), $item_details['value'] );
+						$this->failed_checks[] = array(
+							'check' => $item_name,
+							'value' => $item_details['value'],
+						);
 					}
 					break;
 
 				case 'php_max_required_version':
 					if ( ! empty( $item_details['value'] ) && version_compare( phpversion(), $item_details['value'], '>' ) ) {
-						// translators: %s: PHP version
-						$this->messages[] = sprintf( __( 'The maximum PHP version supported is %s', 'wp-compat-validation-tool' ), $item_details['value'] );
+						$this->failed_checks[] = array(
+							'check' => $item_name,
+							'value' => $item_details['value'],
+						);
 					}
 					break;
 
 				case 'wp_min_required_version':
 					if ( ! empty( $item_details['value'] ) && version_compare( $this->wp_get_wp_version(), $item_details['value'], '<' ) ) {
-						// translators: %s: WordPress version
-						$this->messages[] = sprintf( __( 'The minimum WordPress version required is %s', 'wp-compat-validation-tool' ), $item_details['value'] );
+						$this->failed_checks[] = array(
+							'check' => $item_name,
+							'value' => $item_details['value'],
+						);
 					}
 					break;
 
 				case 'wp_max_required_version':
 					if ( ! empty( $item_details['value'] ) && version_compare( $this->wp_get_wp_version(), $item_details['value'], '>' ) ) {
-						// translators: %s: WordPress version
-						$this->messages[] = sprintf( __( 'The maximum WordPress version supported is %s', 'wp-compat-validation-tool' ), $item_details['value'] );
+						$this->failed_checks[] = array(
+							'check' => $item_name,
+							'value' => $item_details['value'],
+						);
 					}
 					break;
 
@@ -174,7 +187,7 @@ class Validator {
 			}
 		}
 
-		if ( ! empty( $this->messages ) ) {
+		if ( ! empty( $this->failed_checks ) ) {
 			add_action( 'admin_notices', array( $this, 'render_php_compat_error' ) );
 			return false;
 		}
@@ -183,9 +196,51 @@ class Validator {
 	}
 
 	/**
+	 * Returns the error messages for the failed checks.
+	 *
+	 * Called when the notice is rendered, so the messages are translated after
+	 * the `init` action.
+	 *
+	 * @return string[]
+	 */
+	private function get_error_messages() {
+		$messages = array();
+
+		foreach ( $this->failed_checks as $failed_check ) {
+			switch ( $failed_check['check'] ) {
+				case 'php_min_required_version':
+					// translators: %s: PHP version
+					$messages[] = sprintf( __( 'The minimum PHP version required is %s', 'wp-compat-validation-tool' ), $failed_check['value'] );
+					break;
+
+				case 'php_max_required_version':
+					// translators: %s: PHP version
+					$messages[] = sprintf( __( 'The maximum PHP version supported is %s', 'wp-compat-validation-tool' ), $failed_check['value'] );
+					break;
+
+				case 'wp_min_required_version':
+					// translators: %s: WordPress version
+					$messages[] = sprintf( __( 'The minimum WordPress version required is %s', 'wp-compat-validation-tool' ), $failed_check['value'] );
+					break;
+
+				case 'wp_max_required_version':
+					// translators: %s: WordPress version
+					$messages[] = sprintf( __( 'The maximum WordPress version supported is %s', 'wp-compat-validation-tool' ), $failed_check['value'] );
+					break;
+
+				default:
+					break;
+			}
+		}
+
+		return $messages;
+	}
+
+	/**
 	 * Renders the error messages as notice.
 	 */
 	public function render_php_compat_error() {
+		$messages = $this->get_error_messages();
 		?>
 		<div class="notice notice-error">
 			<p>
@@ -196,15 +251,15 @@ class Validator {
 					?>
 				</strong>
 			</p>
-			<?php if ( count( $this->messages ) > 1 ) : ?>
+			<?php if ( count( $messages ) > 1 ) : ?>
 				<ul>
-					<?php foreach ( $this->messages as $message ) : ?>
+					<?php foreach ( $messages as $message ) : ?>
 						<li><?php echo esc_html( $message ); ?></li>
 					<?php endforeach; ?>
 				</ul>
-			<?php elseif ( 1 === count( $this->messages ) ): ?>
+			<?php elseif ( 1 === count( $messages ) ): ?>
 				<p>
-					<?php echo esc_html( $this->messages[0] ); ?>
+					<?php echo esc_html( $messages[0] ); ?>
 				</p>
 			<?php endif; ?>
 		</div>
