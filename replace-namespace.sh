@@ -35,4 +35,4 @@ if [ -n "$TRANSLATION_DOMAIN" ]; then
 	done
 fi
 
-cd 10up-lib/wp-compat-validation-tool && rm -rf .git .github .gitignore composer.json composer.lock CHANGELOG.md CONTRIBUTING.md README.md LICENSE.md CODE_OF_CONDUCT.md CREDITS.md replace-namespace.sh
+cd 10up-lib/wp-compat-validation-tool && rm -rf .git .github .gitattributes .gitignore composer.json composer.lock CHANGELOG.md CONTRIBUTING.md README.md LICENSE.md CODE_OF_CONDUCT.md CREDITS.md replace-namespace.sh
