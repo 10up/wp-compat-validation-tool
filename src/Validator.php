@@ -5,6 +5,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/*
+ * This file can be included more than once in a request. A plugin's Composer
+ * autoloader can map the original namespace to a copy the plugin has already
+ * loaded, and copies whose namespace was not replaced share one class name.
+ * Only the first include declares the class.
+ *
+ * The class has to stay inside this condition. Returning early from the file
+ * instead causes a fatal error when opcache has already cached another copy.
+ */
+if ( ! class_exists( __NAMESPACE__ . '\Validator', false ) ) {
+
 class Validator {
 	/**
 	 * Array of checks.
@@ -211,3 +222,5 @@ class Validator {
 		<?php
 	}
 }
+
+} // End of the class_exists() check.
